@@ -108,7 +108,8 @@ try {
     $zipFile = Join-Path $tmpDir $assetName
     Invoke-WebRequest -Uri $dlUrl -OutFile $zipFile -UseBasicParsing -TimeoutSec 120
     try {
-      $shaTxt = (Invoke-WebRequest -Uri $shaUrl -UseBasicParsing -TimeoutSec 30).Content
+      $shaResp = Invoke-WebRequest -Uri $shaUrl -UseBasicParsing -TimeoutSec 30
+      $shaTxt = if ($shaResp.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($shaResp.Content) } else { [string]$shaResp.Content }
       $expected = ($shaTxt -split "\r?\n" | Where-Object { $_ -match [regex]::Escape($assetName) } | Select-Object -First 1) -replace '\s+.*$', ''
       if ($expected) {
         $actual = (Get-FileHash -Path $zipFile -Algorithm SHA256).Hash.ToLower()
