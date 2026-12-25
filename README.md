@@ -51,10 +51,19 @@ irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/uninstall
 
 ---
 
-## 二、macOS 一键安装 / 自动更新（终端 Terminal）
+## 二、macOS 一键安装「手机助手」（Apple Silicon / Intel 通用，免 Homebrew！）
 
+- **豆包工作 / 官方 DSH / 通用独立安装**：
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.sh | bash
+```
+- **WorkBuddy 桌面端自动挂载**：
+```bash
+curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.sh | bash -s -- --mount-workbuddy
+```
+- **DSH NEXT 自动挂载**：
+```bash
+curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.sh | bash -s -- --mount-dsh
 ```
 
 ---

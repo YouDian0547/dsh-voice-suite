@@ -9,14 +9,15 @@
 
 ---
 
-## 阶段 1：AI 全自动安装软件并获取机器码（用户无需动手）
+## 阶段 1：AI 全自动安装软件并获取机器码（自动适配 Windows 与 macOS！）
 
+### 如果当前是 **Windows** 电脑：
 1. **检查 Node.js**：运行 `node -v`，如果未安装或版本低于 v20，自动执行：
    ```powershell
    winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
    ```
    安装完成后刷新环境变量 `PATH`（或重启当前终端会话）。
-2. **根据你当前运行的软件环境，执行对应的一行安装命令**：
+2. **根据你当前运行的软件环境，在 PowerShell 执行对应的一行安装命令**：
    - 如果你是 **WorkBuddy 桌面端**：
      ```powershell
      & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1))) -MountWorkBuddy
@@ -29,6 +30,23 @@
      ```powershell
      irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1 | iex
      ```
+
+### 如果当前是 **macOS（苹果电脑 M 芯片 / Intel 芯片通用，无需装 Homebrew！）**：
+1. **根据你当前运行的软件环境，在终端（bash/zsh）执行对应的一行安装命令**（会自动下载官方 macOS 版 `scrcpy + adb` 并清理隔离标记）：
+   - 如果你是 **WorkBuddy 桌面端**：
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.sh | bash -s -- --mount-workbuddy
+     ```
+   - 如果你是 **DSH / DSH NEXT**：
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.sh | bash -s -- --mount-dsh
+     ```
+   - 如果你是 **豆包工作** 或其他支持 STDIO MCP 的客户端：
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.sh | bash
+     ```
+   - *(macOS 小提示：如果首次用手机助手输入中文提示缺少「辅助功能」权限，提醒用户打开 macOS「系统设置 → 隐私与安全性 → 辅助功能」，勾选允许当前 AI 客户端或终端控制电脑即可。)*
+
 3. **向用户汇报极简结果（不要粘贴冗长安装日志）**：
    - 单独一行高亮输出机器码：**`DSH-XXXX-XXXX-XXXX`**，告诉用户：「请把这串机器码复制发给管理员换取激活码。」
    - 同时指引接入：
