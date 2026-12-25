@@ -1,19 +1,19 @@
-# DSH 桌面智能体商业套件 (`dsh-voice-suite`)
+# 声控电脑 & 手机助手 · 桌面智能体套件 (`dsh-voice-suite`)
 
 面向 **Windows & macOS** 的两大完全解耦、可独立安装的通用插件底座（通过 GitHub Releases 自动追踪最新版）：
 
 | 独立模块 | 定位（100% 通用，零业务耦合） | 兼容智能体 | 支持系统 |
 |---|---|---|---|
-| **模块 1：实时语音操控插件 (`dsh-voice-assistant`)** | 长句不截断听写、苹果液态玻璃顶置浮窗、静音/关麦 24h 挂机、物理双 `Esc` 急停 | **DSH NEXT** | Windows 10/11 (x64) |
-| **模块 2：通用安卓手机操控 MCP (`dsh-phone-mcp`)** | 给任意 AI 装上真机安卓“眼睛和手”（投屏、启动任意 App、截屏、控件树、中文输入、批量连招、支付拦截） | **豆包工作 / WorkBuddy / DSH NEXT / Cursor** | Windows 10/11 & macOS |
+| **声控电脑 (`dsh-voice-assistant`)** | 长句不截断听写、苹果液态玻璃顶置浮窗、静音/关麦 24h 挂机、物理双 `Esc` 急停 | **DSH NEXT** | Windows 10/11 (x64) |
+| **手机助手 (`dsh-phone-mcp`)** | 给任意 AI 装上真机安卓“眼睛和手”（投屏、启动任意 App、截屏、控件树、中文输入、批量连招、支付拦截） | **豆包工作 / WorkBuddy / DSH NEXT / Cursor** | Windows 10/11 & macOS |
 
 ---
 
 ## 一、Windows 一键安装 / 自动更新（PowerShell）
 
-### 1. 安装 / 更新「通用安卓手机操控 MCP」（豆包工作 / WorkBuddy / DSH 通用）
+### 1. 安装 / 更新「手机助手」（豆包工作 / WorkBuddy / DSH 通用）
 
-- **豆包工作 / WorkBuddy 独立安装**（自动装好混淆版 `dsh-phone-mcp` + `scrcpy/adb`，并输出 `STDIO` 接入参数与机器码）：
+- **豆包工作 / WorkBuddy 独立安装**（自动装好混淆版「手机助手」+ `scrcpy/adb`，并输出 `STDIO` 接入参数与机器码）：
 ```powershell
 irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1 | iex
 ```
@@ -22,9 +22,9 @@ irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-p
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1))) -MountDsh
 ```
 
-> **豆包工作接入步骤**：点左侧 **「插件·技能」→ 右上角「+ 添加」→「新建自定义连接器」** → 传输类型选 **`STDIO`** → 填入安装完成后控制台打印的 `Command` 和 `Args` 保存即可。首次激活只需在对话中发送管理员签发的授权码调用 `phone_activate_license`（本机 DPAPI 加密持久化，零明文落盘）。
+> **豆包工作接入步骤**：点左侧 **「插件·技能」→ 右上角「+ 添加」→「新建自定义连接器」** → 服务器名称填 **`手机助手`** → 传输类型选 **`STDIO`** → 填入安装完成后控制台打印的 `Command` 和 `Args` 保存即可。首次激活只需在对话中发送管理员签发的授权码调用 `phone_activate_license`（本机 DPAPI 加密持久化，零明文落盘）。
 
-### 2. 安装 / 更新「DSH 实时语音桌面插件」（DSH NEXT 原生插件）
+### 2. 安装 / 更新「声控电脑」（DSH NEXT 实时语音桌面插件）
 
 先退出正在运行的 **DSH NEXT**，打开 PowerShell 运行（首次安装和日后升级均为同一行命令，自动保留已加密的授权码与百炼 Key）：
 

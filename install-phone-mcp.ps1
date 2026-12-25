@@ -191,10 +191,12 @@ try {
 
   # 7) Print Machine ID & exact STDIO setup for Doubao Work / WorkBuddy
   $mid = (& $nodeExe $entryScript --machine-id).Trim()
+  $cnName = [string]::new([char[]]@(0x624B, 0x673A, 0x52A9, 0x624B))
   Write-Host "`n==============================================================" -ForegroundColor Green
-  Write-Host '  dsh-phone-mcp installation complete!' -ForegroundColor White
-  Write-Host "  Machine ID : $mid" -ForegroundColor Yellow
+  Write-Host "  $cnName (dsh-phone-mcp) installation complete!" -ForegroundColor White
+  Write-Host "  Machine ID  : $mid" -ForegroundColor Yellow
   Write-Host '  Doubao Work / WorkBuddy STDIO MCP Config:' -ForegroundColor White
+  Write-Host "    Name      : $cnName" -ForegroundColor Cyan
   Write-Host "    Transport : STDIO" -ForegroundColor White
   Write-Host "    Command   : $nodeExe" -ForegroundColor White
   Write-Host "    Args      : $entryScript" -ForegroundColor White
