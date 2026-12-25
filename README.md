@@ -62,4 +62,5 @@ curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/in
 ## 三、许可与安全说明
 
 - 本仓库仅分发公开安装脚本与编译/强混淆后的发行包；核心语音插件与手机操控 MCP 采用商业授权分发，内置离线 Ed25519 验签与云端状态核验，未经授权禁止逆向、反编译或二次分发。
+- **匿名诊断日志说明**：「手机助手」默认开启匿名故障诊断上报（仅上报脱敏工具名、手机型号/安卓版本、耗时与报错码，**绝不上报截图、输入文本、账号密码或业务内容**），用于在平台改版或机型异常时快速排错；用户可随时在对话中调用 `phone_telemetry_config` 或设置环境变量 `DSH_PHONE_TELEMETRY=0` 关闭。
 - 手机投屏组件通过安装脚本实时拉取官方开源项目 [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy)（Apache-2.0 License）。
