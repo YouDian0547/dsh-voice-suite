@@ -11,18 +11,26 @@
 
 ## 一、Windows 一键安装 / 自动更新（PowerShell）
 
-### 1. 安装 / 更新「手机助手」（豆包工作 / WorkBuddy / DSH 通用）
+### 1. 安装 / 更新「手机助手」（豆包工作 / WorkBuddy / 官方 DSH / Cursor 通用）
 
-- **豆包工作 / WorkBuddy 独立安装**（自动装好混淆版「手机助手」+ `scrcpy/adb`，并输出 `STDIO` 接入参数与机器码）：
+- **豆包工作 / 官方 DSH / 通用独立安装**（自动装好混淆版「手机助手」+ `scrcpy/adb`，并输出 `STDIO` 接入参数与机器码）：
 ```powershell
 irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1 | iex
 ```
-- **同时自动挂载进 DSH NEXT**：
+- **WorkBuddy 桌面端一键自动挂载**（自动写入 `%USERPROFILE%\.workbuddy\mcp.json`）：
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1))) -MountWorkBuddy
+```
+- **DSH NEXT 一键自动挂载**：
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1))) -MountDsh
 ```
 
-> **豆包工作接入步骤**：点左侧 **「插件·技能」→ 右上角「+ 添加」→「新建自定义连接器」** → 服务器名称填 **`手机助手`** → 传输类型选 **`STDIO`** → 填入安装完成后控制台打印的 `Command` 和 `Args` 保存即可。首次激活只需在对话中发送管理员签发的授权码调用 `phone_activate_license`（本机 DPAPI 加密持久化，零明文落盘）。
+> **各客户端手动接入方式（通用 STDIO MCP）**：
+> - **豆包工作**：左侧 **「插件·技能」→ 右上角「+ 添加」→「新建自定义连接器」** → 名称填 **`手机助手`** → 传输类型选 **`STDIO`** → 填入控制台打印的 `Command` 和 `Args` 保存。
+> - **WorkBuddy 桌面端**：跑上面的 `-MountWorkBuddy` 自动写入后重启 WorkBuddy 即可；也可在 **「连接器」→「自定义连接器」** 手动填相同 `STDIO` 参数并点信任。
+> - **官方 DSH**：若 `-MountDsh` 未命中自定义安装目录，同样可直接在 DSH 的 MCP 设置里按通用 `STDIO` 参数添加。
+> - 首次激活只需在对话中发送管理员签发的授权码并说 *「用手机助手激活这个授权码」*（本机 DPAPI 加密持久化，零明文落盘）。
 
 ### 2. 安装 / 更新「声控电脑」（DSH NEXT 实时语音桌面插件）
 

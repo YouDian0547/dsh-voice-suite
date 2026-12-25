@@ -2,9 +2,11 @@
 .SYNOPSIS
   Universal Android Phone Control MCP Plugin Installer (Doubao Work / WorkBuddy / DSH NEXT)
 .EXAMPLE
-  # Install standalone (for Doubao Work / WorkBuddy / Cursor):
+  # Install standalone (Doubao Work / WorkBuddy / Official DSH / Cursor):
   irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1 | iex
-  # Install and auto-mount into DSH NEXT as well:
+  # Auto-mount into WorkBuddy (~/.workbuddy/mcp.json):
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1))) -MountWorkBuddy
+  # Auto-mount into DSH NEXT:
   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1))) -MountDsh
 #>
 [CmdletBinding()]
@@ -15,6 +17,7 @@ param(
   [string]$DshHome = '',
   [string]$ZipPath = '',
   [switch]$MountDsh,
+  [switch]$MountWorkBuddy,
   [switch]$SkipPhoneTools,
   [switch]$Force
 )
@@ -57,17 +60,23 @@ if (-not $nodeCmd) {
 $nodeExe = $nodeCmd.Source
 Write-Ok "Node.js found: $nodeExe"
 
-# 2) Resolve DSH_HOME if -MountDsh requested
+# 2) Resolve DSH_HOME if -MountDsh requested (supports official DSH NEXT + custom profiles)
 if ($MountDsh -and -not $DshHome) {
   $candidates = @(
     $env:DSH_HOME,
     $env:DSH_DESKTOP_NEXT_HOME,
     (Join-Path $env:USERPROFILE '.dsh-next'),
     (Join-Path $env:USERPROFILE '.dsh'),
+    (Join-Path $env:APPDATA 'DSH NEXT\home'),
+    (Join-Path $env:LOCALAPPDATA 'DSH NEXT\home'),
+    (Join-Path $env:USERPROFILE '.dsh-beta'),
     'A:\DSH\dsh-next'
   ) | Where-Object { $_ -and (Test-Path (Join-Path $_ 'profiles\desktop\package.json')) }
   $DshHome = ($candidates | Select-Object -First 1)
-  if (-not $DshHome) { throw 'Could not locate DSH NEXT profile for -MountDsh. Pass -DshHome "<path>".' }
+  if (-not $DshHome) {
+    Write-Warn 'Could not auto-detect DSH NEXT desktop profile. Installing standalone so you can add STDIO MCP in official DSH settings directly.'
+    $MountDsh = $false
+  }
 }
 if ($MountDsh -and -not $Force -and @(Get-Process 'DSH NEXT' -ErrorAction SilentlyContinue).Count -gt 0) {
   throw 'DSH NEXT is currently running. Quit DSH NEXT first or omit -MountDsh.'
@@ -189,13 +198,39 @@ try {
     Write-Ok "Mounted dsh-phone into DSH NEXT -> $patchPath"
   }
 
-  # 7) Print Machine ID & exact STDIO setup for Doubao Work / WorkBuddy
+  # 6b) Optional auto-mount into WorkBuddy (~/.workbuddy/mcp.json)
+  $wbDir = Join-Path $env:USERPROFILE '.workbuddy'
+  if ($MountWorkBuddy -or (Test-Path -LiteralPath $wbDir)) {
+    if ($MountWorkBuddy) {
+      Write-Step "Mounting phone-assistant MCP into WorkBuddy ($wbDir\mcp.json)..."
+      New-Item -ItemType Directory -Path $wbDir -Force | Out-Null
+      $wbMcp = Join-Path $wbDir 'mcp.json'
+      $wbObj = $null
+      if (Test-Path -LiteralPath $wbMcp) {
+        try { $wbObj = [IO.File]::ReadAllText($wbMcp, [Text.UTF8Encoding]::new($false)) | ConvertFrom-Json } catch { $wbObj = $null }
+      }
+      if (-not $wbObj) { $wbObj = [pscustomobject]@{} }
+      if (-not ($wbObj.PSObject.Properties.Name -contains 'mcpServers') -or -not $wbObj.mcpServers) {
+        $wbObj | Add-Member -NotePropertyName 'mcpServers' -NotePropertyValue ([pscustomobject]@{}) -Force
+      }
+      $srvDef = [pscustomobject]@{
+        command  = $nodeExe
+        args     = @($entryScript)
+        disabled = $false
+      }
+      $wbObj.mcpServers | Add-Member -NotePropertyName 'phone-assistant' -NotePropertyValue $srvDef -Force
+      Write-Utf8NoBom -Path $wbMcp -Text (($wbObj | ConvertTo-Json -Depth 10) + "`n")
+      Write-Ok "Mounted phone-assistant into WorkBuddy -> $wbMcp"
+    }
+  }
+
+  # 7) Print Machine ID & exact STDIO setup for Doubao Work / WorkBuddy / Official DSH
   $mid = (& $nodeExe $entryScript --machine-id).Trim()
   $cnName = [string]::new([char[]]@(0x624B, 0x673A, 0x52A9, 0x624B))
   Write-Host "`n==============================================================" -ForegroundColor Green
   Write-Host "  $cnName (dsh-phone-mcp) installation complete!" -ForegroundColor White
   Write-Host "  Machine ID  : $mid" -ForegroundColor Yellow
-  Write-Host '  Doubao Work / WorkBuddy STDIO MCP Config:' -ForegroundColor White
+  Write-Host '  Universal STDIO MCP Config (Doubao Work / WorkBuddy / Official DSH / Cursor):' -ForegroundColor White
   Write-Host "    Name      : $cnName" -ForegroundColor Cyan
   Write-Host "    Transport : STDIO" -ForegroundColor White
   Write-Host "    Command   : $nodeExe" -ForegroundColor White
