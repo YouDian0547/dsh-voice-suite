@@ -32,6 +32,17 @@ function Write-Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 function Write-Ok($msg)   { Write-Host "  [OK] $msg" -ForegroundColor Green }
 function Write-Warn($msg) { Write-Host "  [!] $msg" -ForegroundColor Yellow }
 
+function Assert-VoiceArchive([string]$Archive, [string]$Manifest) {
+  $file = [IO.Path]::GetFileName($Archive)
+  $rows = @($Manifest -split "\r?\n" | Where-Object {
+    $_ -match ('^[0-9a-fA-F]{64}\s+\*?' + [regex]::Escape($file) + '\s*$')
+  })
+  if ($rows.Count -ne 1) { throw 'Expected exactly one matching SHA256SUMS entry.' }
+  $actual = (Get-FileHash -LiteralPath $Archive -Algorithm SHA256 -ErrorAction Stop).Hash
+  if ($actual -ne $rows[0].Substring(0,64)) { throw 'SHA-256 mismatch. Installation aborted.' }
+  Write-Ok 'SHA-256 verified'
+}
+
 function Install-AndroidPhoneMirror([string]$BaseDir, [string]$TmpRoot) {
   Write-Step 'Installing official Genymobile/scrcpy (win64) for Android USB Phone Mirror...'
   $phoneBase = Join-Path $BaseDir 'phone-tools'
@@ -125,8 +136,7 @@ try {
         if ($shaAsset) { $resolvedShaUrl = $shaAsset.browser_download_url }
         Write-Ok "Latest release resolved: $resolvedVersion"
       } catch {
-        $resolvedVersion = 'v2.3.0'
-        Write-Warn "GitHub API lookup skipped ($($_.Exception.Message)); falling back to $resolvedVersion"
+        throw 'Latest version could not be verified. No change was made.'
       }
     }
     if (-not $resolvedAssetName) {
@@ -169,30 +179,20 @@ try {
   # 5) Download & verify release zip (or use local -ZipPath)
   $installBase = Join-Path $DshHome 'plugins\dsh-voice-assistant'
   $backupDir   = Join-Path $DshHome 'plugins\_dsh-voice-backup'
-  New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
 
   $zipFile = $ZipPath
   if (-not $zipFile) {
     Write-Step "Downloading release package ($Repo @ $resolvedVersion)..."
     $zipFile = Join-Path $tmpDir $resolvedAssetName
     Invoke-WebRequest -Uri $resolvedAssetUrl -OutFile $zipFile -UseBasicParsing -TimeoutSec 120
-    try {
+    if (-not $resolvedShaUrl) { throw 'Release has no SHA256SUMS manifest.' }
       $shaResp = Invoke-WebRequest -Uri $resolvedShaUrl -UseBasicParsing -TimeoutSec 30
       $shaTxt = if ($shaResp.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($shaResp.Content) } else { [string]$shaResp.Content }
-      $expected = ($shaTxt -split "\r?\n" | Where-Object { $_ -match [regex]::Escape($resolvedAssetName) } | Select-Object -First 1) -replace '\s+.*$', ''
-      if ($expected) {
-        $actual = (Get-FileHash -Path $zipFile -Algorithm SHA256).Hash.ToLower()
-        if ($actual -ne $expected.Trim().ToLower()) {
-          throw "SHA-256 mismatch! Expected $expected, got $actual"
-        }
-        Write-Ok "SHA-256 verified ($($actual.Substring(0, 12))...)"
-      }
-    } catch {
-      Write-Warn "Skipped remote SHA256SUMS verification: $($_.Exception.Message)"
-    }
+    Assert-VoiceArchive $zipFile $shaTxt
   } else {
-    if (-not (Test-Path $zipFile)) { throw "Local zip not found: $zipFile" }
-    Write-Ok "Using local release zip: $zipFile"
+    $zipFile = (Get-Item -LiteralPath $zipFile -ErrorAction Stop).FullName
+    $manifestPath = Join-Path (Split-Path -Parent $zipFile) 'SHA256SUMS.txt'
+    Assert-VoiceArchive $zipFile ([IO.File]::ReadAllText($manifestPath))
   }
 
   # 6) Extract to <DSH_HOME>\plugins\dsh-voice-assistant (preserves existing DPAPI license & Bailian Key!)
@@ -206,9 +206,19 @@ try {
   } else {
     throw 'Invalid release package: package.json not found.'
   }
-  if (Test-Path $installBase) { Remove-Item $installBase -Recurse -Force }
-  New-Item -ItemType Directory -Path (Split-Path -Parent $installBase) -Force | Out-Null
-  Move-Item -Path $pkgInner -Destination $installBase
+  $meta = [IO.File]::ReadAllText((Join-Path $pkgInner 'package.json')) | ConvertFrom-Json
+  if ($meta.name -ne 'dsh-voice-assistant' -or -not $meta.version) { throw 'Wrong package identity' }
+  if ($resolvedVersion -ne 'latest' -and $meta.version -ne $resolvedVersion.TrimStart('v')) { throw 'Version mismatch' }
+  foreach ($file in @('host.js','client.js','bin\voice-worker-v4\voice-worker.exe','bin\win-monitor\win-monitor.exe','bin\hud-overlay-v4\hud-overlay.exe')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $pkgInner $file) -PathType Leaf)) { throw "Missing component $file" }
+  }
+  $resolvedVersion = 'v' + $meta.version
+  if (Test-Path -LiteralPath $installBase) {
+    $existing = Get-Item -LiteralPath $installBase -Force
+    if (($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $existing.PSIsContainer) {
+      throw 'Unexpected installation directory. Original files kept.'
+    }
+  }
 
   # 7) Backup & register cleanly in DSH desktop profile
   $pkgJsonPath = Join-Path $profileDir 'package.json'
@@ -217,16 +227,33 @@ try {
   $nmLink = Join-Path $nmDir 'dsh-voice-assistant'
   New-Item -ItemType Directory -Path $nmDir -Force | Out-Null
 
-  $ts = Get-Date -Format 'yyyyMMdd-HHmmss'
-  Copy-Item $pkgJsonPath (Join-Path $backupDir "package.json.$ts.bak") -Force
-  if (Test-Path $patchYmlPath) { Copy-Item $patchYmlPath (Join-Path $backupDir "cordis.patch.yml.$ts.bak") -Force }
-
-  if (Test-Path $nmLink) {
-    $it = Get-Item $nmLink -Force
-    if ($it.Attributes -band [IO.FileAttributes]::ReparsePoint) { cmd /c rmdir "$nmLink" | Out-Null }
-    else { Remove-Item $nmLink -Recurse -Force }
-  }
-  New-Item -ItemType Junction -Path $nmLink -Target $installBase | Out-Null
+  $ts = [Guid]::NewGuid().ToString('N')
+  $snapshot = Join-Path $backupDir $ts
+  New-Item -ItemType Directory -Path $snapshot -Force | Out-Null
+  $oldBase = Join-Path $snapshot 'plugin'
+  $oldLink = Join-Path $nmDir ('.voice-prev-' + $ts)
+  $hadPatch = Test-Path -LiteralPath $patchYmlPath
+  Copy-Item -LiteralPath $pkgJsonPath -Destination (Join-Path $snapshot 'package.json')
+  if ($hadPatch) { Copy-Item -LiteralPath $patchYmlPath -Destination (Join-Path $snapshot 'cordis.patch.yml') }
+  $newBase = $false
+  $newLink = $false
+  $savedLink = $false
+  $savedBase = $false
+  try {
+    if (Test-Path -LiteralPath $nmLink) {
+      $previous = Get-Item -LiteralPath $nmLink -Force
+      if ($previous.LinkType -ne 'Junction') { throw 'Unexpected module type. Refusing to overwrite it.' }
+      [IO.Directory]::Move($nmLink, $oldLink)
+      $savedLink = $true
+    }
+    if (Test-Path -LiteralPath $installBase) {
+      [IO.Directory]::Move($installBase, $oldBase)
+      $savedBase = $true
+    }
+    $newBase = $true
+    Copy-Item -LiteralPath $pkgInner -Destination $installBase -Recurse -ErrorAction Stop
+    New-Item -ItemType Junction -Path $nmLink -Target $installBase -ErrorAction Stop | Out-Null
+    $newLink = $true
 
   $pkgObj = [System.IO.File]::ReadAllText($pkgJsonPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
   if (-not $pkgObj.dependencies) { $pkgObj | Add-Member -MemberType NoteProperty -Name dependencies -Value ([pscustomobject]@{}) }
@@ -258,7 +285,27 @@ try {
 "@
   $ymlOut = if ($rawYml.Trim().Length -gt 0) { ($rawYml.TrimEnd()) + "`n" + $cuaBlock + "`n" } else { $cuaBlock + "`n" }
   Write-Utf8NoBom -Path $patchYmlPath -Text $ymlOut
-  Write-Ok "DSH Voice Assistant ($resolvedVersion) installed/updated -> $installBase"
+    if (-not (Test-Path -LiteralPath (Join-Path $nmLink 'host.js'))) { throw 'Module link failed' }
+    if ($savedLink -and (Test-Path -LiteralPath $oldLink)) {
+      [IO.Directory]::Delete($oldLink, $false)
+      $savedLink = $false
+    }
+    Write-Utf8NoBom -Path (Join-Path $snapshot 'restore.json') -Text (@{ hadBase=$savedBase; hadPatch=$hadPatch } | ConvertTo-Json)
+  } catch {
+    $original = $_
+    if ($newLink) { [IO.Directory]::Move($nmLink, (Join-Path $nmDir ('.voice-failed-' + $ts))) }
+    if ($newBase -and (Test-Path -LiteralPath $installBase)) { [IO.Directory]::Move($installBase,(Join-Path $snapshot 'failed-plugin')) }
+    if ($savedBase) { [IO.Directory]::Move($oldBase,$installBase) }
+    if ($savedLink) { [IO.Directory]::Move($oldLink,$nmLink) }
+    Copy-Item -LiteralPath (Join-Path $snapshot 'package.json') -Destination $pkgJsonPath -Force
+    if ($hadPatch) {
+      Copy-Item -LiteralPath (Join-Path $snapshot 'cordis.patch.yml') -Destination $patchYmlPath -Force
+    } elseif (Test-Path -LiteralPath $patchYmlPath) {
+      Move-Item -LiteralPath $patchYmlPath -Destination (Join-Path $snapshot 'failed-patch.yml')
+    }
+    throw $original
+  }
+  Write-Ok "DSH Voice Assistant ($resolvedVersion) installed/updated -> $installBase. Backup: $snapshot"
 
   # 8) Optional Android USB Phone Mirror (official Genymobile/scrcpy)
   $doPhone = $WithPhone.IsPresent
