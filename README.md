@@ -1,31 +1,42 @@
-# DSH 实时语音桌面与手机协同套件 (`dsh-voice-suite`)
+# DSH 桌面智能体商业套件 (`dsh-voice-suite`)
 
-面向 **Windows & macOS** 的实时语音桌面操控 + 安卓真机投屏协同套件（持续通过 GitHub Releases 自动拉取最新版更新）。
+面向 **Windows & macOS** 的两大完全解耦、可独立安装的通用插件底座（通过 GitHub Releases 自动追踪最新版）：
 
-| 模块 | Windows 10/11 (x64) | macOS (Apple Silicon / Intel) | 适用智能体 |
+| 独立模块 | 定位（100% 通用，零业务耦合） | 兼容智能体 | 支持系统 |
 |---|---|---|---|
-| **安卓真机投屏（`Genymobile/scrcpy`）** | ✅ 正式可用 | ✅ 正式可用 | **DSH NEXT / 豆包桌面版 / WorkBuddy 通用** |
-| **实时语音桌面插件（液态玻璃 / 关麦不停工 / 离线授权）** | ✅ 正式可用 (`latest`) | 🚧 适配测试中（同一行命令自动检查更新） | 当前原生支持 **DSH NEXT**；**WorkBuddy (MCP/Skill)** 与 **豆包桌面版 (Skill)** 兼容层开发中 |
+| **模块 1：实时语音操控插件 (`dsh-voice-assistant`)** | 长句不截断听写、苹果液态玻璃顶置浮窗、静音/关麦 24h 挂机、物理双 `Esc` 急停 | **DSH NEXT** | Windows 10/11 (x64) |
+| **模块 2：通用安卓手机操控 MCP (`dsh-phone-mcp`)** | 给任意 AI 装上真机安卓“眼睛和手”（投屏、启动任意 App、截屏、控件树、中文输入、批量连招、支付拦截） | **豆包工作 / WorkBuddy / DSH NEXT / Cursor** | Windows 10/11 & macOS |
 
 ---
 
 ## 一、Windows 一键安装 / 自动更新（PowerShell）
 
-先退出正在运行的 **DSH NEXT**，打开 PowerShell 运行（**首次安装和日后升级都是同一行命令**，会自动保留已激活的加密授权码与百炼 Key）：
+### 1. 安装 / 更新「通用安卓手机操控 MCP」（豆包工作 / WorkBuddy / DSH 通用）
+
+- **豆包工作 / WorkBuddy 独立安装**（自动装好混淆版 `dsh-phone-mcp` + `scrcpy/adb`，并输出 `STDIO` 接入参数与机器码）：
+```powershell
+irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1 | iex
+```
+- **同时自动挂载进 DSH NEXT**：
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install-phone-mcp.ps1))) -MountDsh
+```
+
+> **豆包工作接入步骤**：点左侧 **「插件·技能」→ 右上角「+ 添加」→「新建自定义连接器」** → 传输类型选 **`STDIO`** → 填入安装完成后控制台打印的 `Command` 和 `Args` 保存即可。首次激活只需在对话中发送管理员签发的授权码调用 `phone_activate_license`（本机 DPAPI 加密持久化，零明文落盘）。
+
+### 2. 安装 / 更新「DSH 实时语音桌面插件」（DSH NEXT 原生插件）
+
+先退出正在运行的 **DSH NEXT**，打开 PowerShell 运行（首次安装和日后升级均为同一行命令，自动保留已加密的授权码与百炼 Key）：
 
 ```powershell
 irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install.ps1 | iex
 ```
 
-- **连同手机投屏一步静默安装**：
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install.ps1))) -WithPhone
-```
-- **仅装手机投屏（豆包桌面版 / WorkBuddy 用户直接用这个）**：
+- **仅装安卓真机投屏工具（开源 `Genymobile/scrcpy`）**：
 ```powershell
 irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/phone-mirror.ps1 | iex
 ```
-- **一键干净卸载还原**：
+- **一键干净卸载还原 DSH 语音插件**：
 ```powershell
 irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/uninstall.ps1 | iex
 ```
@@ -34,29 +45,13 @@ irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/uninstall
 
 ## 二、macOS 一键安装 / 自动更新（终端 Terminal）
 
-打开 macOS **终端（Terminal）** 运行（已支持安卓真机投屏，语音插件发布后跑同一行命令自动拉取更新）：
-
 ```bash
 curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install.sh | bash
 ```
 
 ---
 
-## 三、首次激活与使用步骤（Windows DSH NEXT）
+## 三、许可与安全说明
 
-1. 安装完成后打开 **DSH NEXT**，输入框右侧会出现液态玻璃声波球。
-2. **右键点击声波球**，点击顶部 **「机器码 DSH-XXXX-XXXX-XXXX 复制」** 发给管理员获取授权码。
-3. 粘贴授权码点 **「激活」**，再填入你的阿里云百炼 API Key（Windows DPAPI 本机加密记住一次，以后更新版本也无需重填）。
-4. **左键单击声波球** 即可开麦说话；运行长任务时再点一次可 **关麦省千问额度、DSH 后台继续自主干活**。
-
-### 真机投屏小贴士（拼多多等移动端全自动比价通用）
-
-- 手机开启「开发者选项」→ 打开 **「USB 调试」** 及最底部的 **「禁止权限监控」**（小米为「USB 调试（安全设置）」），USB 连接电脑选「传输文件」并允许调试。
-- 投屏窗口激活后按 **`Alt + O`**（macOS 为 **`Option + O`**）可关闭手机实体屏幕省电挂机，电脑窗口继续由 DSH / 豆包 / WorkBuddy 操控。
-
----
-
-## 许可说明
-
-- 本仓库仅提供公开安装器与编译发行包；核心语音助手插件采用闭源授权分发，未经授权禁止逆向、反编译或二次分发。
+- 本仓库仅分发公开安装脚本与编译/强混淆后的发行包；核心语音插件与手机操控 MCP 采用商业授权分发，内置离线 Ed25519 验签与云端状态核验，未经授权禁止逆向、反编译或二次分发。
 - 手机投屏组件通过安装脚本实时拉取官方开源项目 [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy)（Apache-2.0 License）。
