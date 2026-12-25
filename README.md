@@ -4,7 +4,7 @@
 
 | 独立模块 | 定位（100% 通用，零业务耦合） | 兼容智能体 | 支持系统 |
 |---|---|---|---|
-| **声控电脑 (`dsh-voice-assistant`)** | 长句不截断听写、苹果液态玻璃顶置浮窗、静音/关麦 24h 挂机、物理双 `Esc` 急停 | **DSH NEXT** | Windows 10/11 (x64) |
+| **声控电脑 (`dsh-voice-assistant`)** | 长句不截断听写、液态玻璃浮窗/入口、静音/关麦 24h 挂机、双 `Esc` 急停、Mac 支持配合原生 iPhone 镜像直接声控 | **DSH NEXT** | Windows 10/11 & macOS |
 | **手机助手 (`dsh-phone-mcp`)** | 给任意 AI 装上真机安卓“眼睛和手”（投屏、启动任意 App、截屏、控件树、中文输入、批量连招、支付拦截） | **豆包工作 / WorkBuddy / DSH NEXT / Cursor** | Windows 10/11 & macOS |
 
 ---
@@ -51,7 +51,19 @@ irm https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/uninstall
 
 ---
 
-## 二、macOS 一键安装「手机助手」（Apple Silicon / Intel 通用，免 Homebrew！）
+## 二、macOS 一键安装（Apple Silicon / Intel 通用，零 Homebrew！）
+
+### 1. 安装 / 更新「声控电脑」（DSH NEXT 实时语音桌面插件，零 Homebrew！）
+
+先完全退出正在运行的 **DSH NEXT**（`Cmd + Q`），打开终端运行（首次安装与升级均为同一行命令，自动保留已加密授权码与百炼 Key）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/YouDian0547/dsh-voice-suite/main/install.sh | bash
+```
+
+> 若正在 DSH NEXT 内部由 AI 代装，可加 `--force` 参数执行后手动 `Cmd + Q` 重启生效。
+
+### 2. 安装 / 更新「手机助手」（仅 Mac 连接安卓手机时需要；Mac + iPhone 直接用系统原生 iPhone 镜像即可）
 
 - **豆包工作 / 官方 DSH / 通用独立安装**：
 ```bash
