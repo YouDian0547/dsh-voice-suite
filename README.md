@@ -5,7 +5,7 @@
 | 独立模块 | 定位（100% 通用，零业务耦合） | 兼容智能体 | 支持系统 |
 |---|---|---|---|
 | **声控电脑 (`dsh-voice-assistant`)** | 长句不截断听写、液态玻璃浮窗/入口、静音/关麦 24h 挂机、双 `Esc` 急停、Mac 支持配合原生 iPhone 镜像直接声控 | **DSH NEXT** | Windows 10/11 & macOS |
-| **手机助手 (`dsh-phone-mcp`)** | 给任意 AI 装上真机安卓“眼睛和手”（投屏、启动任意 App、截屏、控件树、中文输入、批量连招、支付拦截） | **豆包工作 / WorkBuddy / DSH NEXT / Cursor** | Windows 10/11 & macOS |
+| **手机助手 (`dsh-phone-mcp`)** | 给任意 AI 装上真机安卓“眼睛和手”（投屏、启动任意 App、截屏、控件树、电脑推图至相册首位以图搜图、一键清空中文输入、批量连招、支付拦截） | **豆包工作 / WorkBuddy / DSH NEXT / Cursor** | Windows 10/11 & macOS |
 
 ---
 
